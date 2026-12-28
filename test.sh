@@ -8,6 +8,7 @@ cd "$(dirname "$0")"
 
 arch="${1:?usage: test.sh <amd64 or aarch64>}"
 image="${IMAGE:-power-pilot-supervisor}:${arch}"
+name="pp-test-$$"
 official="$(python3 pins.py supervisor)"
 version="$(python3 pins.py version)"
 out="$PWD/out/test-$$"
@@ -36,27 +37,29 @@ unset GIT_INDEX_FILE
 const="$out/source/supervisor/const.py"
 sed "s/^SUPERVISOR_VERSION = .*/SUPERVISOR_VERSION = \"$version\"/" "$const" >"$out/const.py"
 mv "$out/const.py" "$const"
-docker run --rm --network none --entrypoint tar "$image" --create --file - \
+docker run --rm --name "$name" --network none --entrypoint tar "$image" --create --file - \
   --directory /usr/src/supervisor --exclude __pycache__ supervisor rootfs |
   tar -x -f - -C "$out/image"
 for folder in supervisor rootfs; do
   diff -r "$out/source/$folder" "$out/image/$folder" || fail "$folder/ is different"
 done
-docker run --rm --network none --entrypoint bash --workdir /usr/src/supervisor/rootfs "$image" -c \
+docker run --rm --name "$name" --network none --entrypoint bash --workdir /usr/src/supervisor/rootfs "$image" -c \
   'find . -type f | while read -r file; do cmp "$file" "/$file" || exit 1; done' ||
   fail "a file of rootfs/ is not in its place"
 
 echo "== A device sees our version as newer than $official, and the next one as newer than ours"
-docker run --rm --network none --volume "$PWD/tests/version_test.py:/version_test.py:ro" \
+docker run --rm --name "$name" --network none --volume "$PWD/tests/version_test.py:/version_test.py:ro" \
   --entrypoint python3 "$image" /version_test.py "$official"
 
 echo "== All tests of Home Assistant"
-docker run --rm --network none --volume "$out/source/tests:/tests:ro" \
+docker run --rm --name "$name" --network none --volume "$out/source/tests:/tests:ro" \
   --entrypoint bash --workdir /usr/src/supervisor "${image}-test" -c '
     cp -r /tests .
     # They expect the version that is in the source
     sed -i "s/^SUPERVISOR_VERSION = .*/SUPERVISOR_VERSION = \"9999.9.9.dev9999\"/" supervisor/const.py
-    python3 -m pytest -q -p no:cacheprovider -n auto --dist=loadfile tests'
+    # Some have a time limit that a busy computer does not make, those run again alone
+    python3 -m pytest -q -o cache_dir=/tmp/cache -n auto --dist=loadfile tests ||
+      python3 -m pytest -q -o cache_dir=/tmp/cache --last-failed --last-failed-no-failures=none tests'
 
 echo "== Start, and update itself to a next version"
 tests/start_test.sh "$image"

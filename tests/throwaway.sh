@@ -55,7 +55,7 @@ git -C work commit --quiet --message "Throwaway fix"
 echo "== A fix that would do nothing stops the build"
 stops() { # <folder with a patch> <message>
   local output
-  if output="$(docker run --rm --network none --volume "$copy:/power-pilot:ro" --entrypoint bash \
+  if output="$(docker run --rm --name "pp-test-$$" --network none --volume "$copy:/power-pilot:ro" --entrypoint bash \
     "${BASE:-ghcr.io/home-assistant/${arch}-hassio-supervisor:$official}" \
     /power-pilot/apply.sh 2099.1.0 "/power-pilot/$1" 2>&1)" || [[ "$output" != *"$2"* ]]; then
     fail "expected '$2', got: $output"
