@@ -32,7 +32,14 @@ fi
 
 target="docker://${image}:${version}"
 digest="$(skopeo manifest-digest <(skopeo inspect --raw "oci-archive:$file"))"
-current="$(skopeo inspect --format '{{.Digest}}' "$target" 2>/dev/null || true)"
+if ! current="$(skopeo inspect --format '{{.Digest}}' "$target" 2>&1)"; then
+  # Only a clear "not there" is a reason to push, a registry with a problem is not
+  if [[ "$current" != *"manifest unknown"* ]]; then
+    echo "::error::Can't see if ${image}:${version} exists: $current"
+    exit 1
+  fi
+  current=""
+fi
 if [[ -n "$current" && "$current" != "$digest" ]]; then
   echo "::error::${image}:${version} exists with other content. Raise \"rebuild\" in pins.json."
   exit 1
