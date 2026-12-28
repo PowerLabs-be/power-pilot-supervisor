@@ -1,0 +1,74 @@
+# Every Monday. Looks whether Home Assistant released a Supervisor that makes our
+# own one unnecessary, and opens an issue with the steps. When issues are switched
+# off in the settings of this repository, the run fails instead, and GitHub sends
+# an email about that. It also tries a throwaway fix on the newest version.
+#
+# GitHub stops this schedule after 60 days without a commit in the repository. The
+# daily job of power-pilot-version also says when there is a newer Supervisor.
+name: Upstream
+
+on:
+  schedule:
+    - cron: "41 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  fixes:
+    name: Are our fixes in a new release?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: write # Open the issue
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Compare
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 ci/check_upstream.py >result.txt
+          if [[ ! -s result.txt ]]; then
+            echo "Nothing new" | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          cat result.txt >>"$GITHUB_STEP_SUMMARY"
+          title="$(head -n 1 result.txt)"
+          tail -n +2 result.txt >body.md
+          if ! open="$(gh issue list --repo "$GITHUB_REPOSITORY" --state all \
+            --search "in:title \"$title\"" --json title --jq '.[].title')"; then
+            echo "::error::$title. Issues are switched off, see the summary for the steps."
+            exit 1
+          fi
+          if grep -Fxq "$title" <<<"$open"; then
+            echo "There is an issue already"
+            exit 0
+          fi
+          gh issue create --repo "$GITHUB_REPOSITORY" --title "$title" --body-file body.md
+
+  throwaway:
+    name: Can we still make a fix?
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - name: Try everything with a throwaway fix
+        run: |
+          version="$(python3 ci/check_upstream.py newest)"
+          pinned="$(python3 pins.py supervisor)"
+          if [[ "$version" == "$pinned" ]]; then
+            tests/throwaway.sh amd64
+          else
+            tests/throwaway.sh amd64 "$version"
+          fi
