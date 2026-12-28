@@ -15,11 +15,13 @@ Based on Home Assistant (Apache-2.0). Not affiliated with or endorsed by the Ope
 | How Core or an integration works | `fixes/` in `power-pilot-core` |
 | Drivers, packages or files of the operating system | `power-pilot-operating-system` |
 
-A Supervisor that does not start, or that can't update itself any more, can't be repaired from a distance. So keep a fix small, and use this only when waiting for Home Assistant is worse.
+A Supervisor that does not start is the worst thing that can happen to our customers: there is a way back, but every one of them has to restart the device, see [When it is bad](#when-it-is-bad). One that starts but can't update itself any more can't be repaired from a distance at all. So keep a fix small, and use this only when waiting for Home Assistant is worse.
 
 ## Our own fixes
 
 **1. Start from what devices have now.** Look at `supervisor` in [stable.json](https://github.com/PowerLabs-be/power-pilot-version/blob/master/stable.json) and put that number in [pins.json](pins.json), with `rebuild` 1. The line `commit` is only for a development build (a number with `dev`): it is the commit that build was made from. Remove it for a normal version.
+
+Is the number in `stable.json` already one of ours, because you now need a second fix? Then leave `supervisor` and `commit` as they are, and only raise `rebuild` by one.
 
 **2. Make the fix**
 
@@ -71,11 +73,22 @@ A device only looks at the number. When it is not higher than the one it has, it
 | The next official one is higher again, so going back works | 2026.12.6 or 2027.01.0 |
 | Ours, based on a development build | 2026.12.5.dev1601 becomes 2026.12.5.dev160101 |
 
-A published version never changes, and **never delete a published image that is in the version files**. A device that has to repair itself downloads it again, and without it that device does not start.
+A published version never changes, and **never delete a published image that is in the version files**. A device that has to repair itself downloads it again, and without it that device does not start. Only delete one to stop a bad version, in the order below.
 
 When a device can't download our image, it keeps the Supervisor it has. But it gets no other updates until it can: not for Core, the operating system or apps.
 
 A backup can only be restored on the same or a newer Supervisor. So a backup from a device with 2026.12.5.1 does not restore on one with 2026.12.5. It says so, and works again after the next version.
+
+## When it is bad
+
+Every step is in the README of `power-pilot-version`, under [Stop a bad release](https://github.com/PowerLabs-be/power-pilot-version#stop-a-bad-release). In short, for a version that does not start on devices:
+
+1. Tell customers **not to restart or unplug** the device yet. Core still runs, but does not start again without the Supervisor.
+2. In `power-pilot-version`: withdraw the version, merge, and check that it is gone from `stable.json` and `beta.json`.
+3. Delete that version from both packages, `amd64-power-pilot-supervisor` and `aarch64-power-pilot-supervisor`. Otherwise devices download the same one again.
+4. Now customers unplug the device and plug it in again. It then takes the good version by itself.
+
+Then repair it with a higher `rebuild`. Never use the bad number again.
 
 ## Build and test on your computer
 
