@@ -94,8 +94,11 @@ if grep -A 30 Traceback "$out/log"; then
   exit 1
 fi
 # Only true when the version file came from our address
-api supervisor/info | jq -e --arg version "$version" \
-  '.data | .version == $version and .version_latest == $version' >/dev/null
+if ! api supervisor/info | jq -e --arg version "$version" \
+  '.data | .version == $version and .version_latest == $version' >/dev/null; then
+  echo "start: $version ignores SUPERVISOR_VERSION_URL, devices would leave us" >&2
+  exit 1
+fi
 grep -F '[__main__]' "$out/log"
 echo "$version runs and reads our version file"
 
