@@ -1,0 +1,13 @@
+Power Pilot Supervisor
+Copyright 2026 Power Labs
+
+This product is based on Home Assistant Supervisor, Copyright The Home Assistant
+Authors, licensed under the Apache License, Version 2.0 (see LICENSE).
+https://github.com/home-assistant/supervisor
+
+Modified by Power Labs. The changes are the patches in fixes/ of
+https://github.com/PowerLabs-be/power-pilot-supervisor, which are applied to the
+official image during the build. The version of that image is in pins.json there.
+
+Power Pilot is not affiliated with or endorsed by the Open Home Foundation, the
+Home Assistant project or Nabu Casa. Home Assistant is a trademark of its owner.
