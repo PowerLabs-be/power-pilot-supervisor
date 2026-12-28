@@ -103,7 +103,7 @@ echo "$version runs and reads our version file"
 next=2099.01.0
 device docker run --quiet --detach --publish 5000:5000 --name registry registry:2@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373 >/dev/null
 printf 'FROM %s\nLABEL io.hass.version=%s\n' "$image" "$next" |
-  device docker build --quiet --tag "localhost:5000/${arch}-next:$next" - >/dev/null
+  device docker build --quiet --platform "linux/${arch/aarch64/arm64}" --tag "localhost:5000/${arch}-next:$next" - >/dev/null
 wait_for 60 "the registry" device docker push "localhost:5000/${arch}-next:$next"
 offer "$next" "localhost:5000/{arch}-next"
 updated() {

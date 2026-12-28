@@ -10,7 +10,8 @@ cd "$(dirname "$0")/.."
 arch="${1:?usage: throwaway.sh <amd64 or aarch64> [official version]}"
 copy="$PWD/out/throwaway-$$"
 mkdir -p "$copy"
-trap 'rm -rf "$copy"' EXIT
+export IMAGE="${IMAGE:-power-pilot-supervisor}-throwaway"
+trap 'rm -rf "$copy"; docker image rm "$IMAGE:$arch" "$IMAGE:$arch-test" >/dev/null 2>&1 || true' EXIT
 
 fail() {
   echo "throwaway: $*" >&2
@@ -25,7 +26,6 @@ if [[ -n "${2:-}" ]]; then
   unset BASE
 fi
 official="$(python3 pins.py supervisor)"
-export IMAGE="${IMAGE:-power-pilot-supervisor}-throwaway"
 export GIT_AUTHOR_NAME=test GIT_AUTHOR_EMAIL=test@localhost
 export GIT_COMMITTER_NAME=test GIT_COMMITTER_EMAIL=test@localhost
 
