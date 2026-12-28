@@ -27,6 +27,14 @@ def version() -> str:
     return f"{official}{number:02}" if "dev" in official else f"{official}.{number}"
 
 
+def commit() -> str:
+    """Return the source of a development build, those have no tag in git."""
+    value = PINS.get("commit", "")
+    if bool(value) != ("dev" in PINS["supervisor"]):
+        sys.exit("pins.json: a development build needs its commit, other versions can't have one")
+    return value
+
+
 def order(version: str) -> tuple[int, ...]:
     """Return a version for comparing: development builds, the release, our own."""
     year, month, patch, *rest = version.split(".")
@@ -40,10 +48,12 @@ def main(what: str, *versions: str) -> None:
     """Print one value."""
     if what == "version":
         print(version())
+    elif what == "commit":
+        print(commit())
     elif what == "highest":
         print(max(versions, key=order))
     else:
-        print(PINS.get(what, ""))
+        print(PINS[what])
 
 
 if __name__ == "__main__":

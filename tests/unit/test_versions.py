@@ -57,6 +57,26 @@ def test_number_is_needed(monkeypatch, number) -> None:
         pins.version()
 
 
+@pytest.mark.parametrize(
+    ("official", "commit", "good"),
+    [
+        ("2026.12.5", "", True),
+        ("2026.12.5", "c8f29b7", False),
+        ("2026.12.5.dev1601", "c8f29b7", True),
+        ("2026.12.5.dev1601", "", False),
+    ],
+)
+def test_commit(monkeypatch, official, commit, good) -> None:
+    """The commit of an old development build must not stay behind."""
+    use(monkeypatch, official)
+    monkeypatch.setitem(pins.PINS, "commit", commit)
+    if good:
+        assert pins.commit() == commit
+    else:
+        with pytest.raises(SystemExit):
+            pins.commit()
+
+
 def test_order() -> None:
     """Versions sort like they do on a device."""
     assert sorted(reversed(SORTED), key=pins.order) == SORTED
