@@ -27,6 +27,7 @@ set_version() {
   fail "Python has the Supervisor somewhere else now, a fix here would do nothing"
 
 set_version 9999.9.9.dev9999
+before="$(find rootfs -mindepth 1 | sort -r)" # the files in a folder, then the folder
 for fix in "$fixes"/*.patch; do
   [[ -e "$fix" ]] || break # no fixes
   name="${fix##*/}"
@@ -43,17 +44,23 @@ for fix in "$fixes"/*.patch; do
 
   git apply --whitespace=nowarn --include='supervisor/*' --include='rootfs/*' "$fix" ||
     fail "$name does not fit. Try: ./fixes.sh check"
-  while IFS=$'\t' read -r _ _ file; do
-    [[ "$file" == rootfs/* ]] || continue
-    if [[ -e "$file" ]]; then
-      mkdir -p "$(dirname "/${file#rootfs/}")"
-      cp -p "$file" "/${file#rootfs/}"
-    else
-      rm "/${file#rootfs/}"
-    fi
-  done < <(git apply --numstat "$fix")
   echo "applied: $name"
 done
+
+# The start scripts that run are the copies in /. A fix can also move one, and then
+# the old one has to go there, or both would run
+while IFS= read -r path; do
+  if [[ ! -e "$path" && -d "/${path#rootfs/}" ]]; then
+    rmdir "/${path#rootfs/}" 2>/dev/null || true # there can be other files in it
+  elif [[ ! -e "$path" ]]; then
+    rm "/${path#rootfs/}"
+  fi
+done <<<"$before"
+while IFS= read -r path; do
+  mkdir -p "$(dirname "/${path#rootfs/}")"
+  cp -p "$path" "/${path#rootfs/}"
+done < <(find rootfs -type f)
+
 set_version "$version"
 
 python3 -m compileall -q supervisor

@@ -46,6 +46,16 @@ done
 docker run --rm --name "$name" --network none --entrypoint bash --workdir /usr/src/supervisor/rootfs "$image" -c \
   'find . -type f | while read -r file; do cmp "$file" "/$file" || exit 1; done' ||
   fail "a file of rootfs/ is not in its place"
+# What a fix moved or removed must be gone, because an old start script would still run
+git -C work ls-tree -r -t --name-only "refs/tags/$official" rootfs/ | while IFS= read -r path; do
+  [[ -e "$out/source/$path" ]] || echo "/${path#rootfs/}"
+done >"$out/gone"
+docker run --rm --interactive --name "$name" --network none --entrypoint bash "$image" -c '
+  while IFS= read -r path; do
+    [[ -d "$path" && -n "$(ls -A "$path")" ]] && continue # with other files in it
+    [[ ! -e "$path" ]] || { echo "$path"; exit 1; }
+  done' <"$out/gone" ||
+  fail "a file is still there, but no longer in rootfs/"
 
 echo "== A device sees our version as newer than $official, and the next one as newer than ours"
 docker run --rm --name "$name" --network none --volume "$PWD/tests/version_test.py:/version_test.py:ro" \

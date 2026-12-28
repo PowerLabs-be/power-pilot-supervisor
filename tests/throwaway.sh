@@ -36,6 +36,9 @@ sed 's/"Running Supervisor"/"Running Supervisor with a throwaway fix"/' "$main" 
 cmp -s main.py "$main" && fail "$main has no text \"Running Supervisor\" any more, use another one here"
 mv main.py "$main"
 echo "# throwaway fix" >>work/rootfs/etc/services.d/supervisor/run
+# A start script that moves must not stay in the old place too
+git -C work mv rootfs/etc/services.d/watchdog rootfs/etc/services.d/moved ||
+  fail "there is no service watchdog any more, move another one here"
 cat >work/tests/test_throwaway.py <<'TEST'
 """Runs together with all tests of Home Assistant."""
 
