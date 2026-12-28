@@ -29,10 +29,10 @@ A Supervisor that does not start, or that can't update itself any more, can't be
 ./fixes.sh save     # writes fixes/0001-....patch
 ```
 
-Or take over a change that Home Assistant made but did not release yet:
+Or take over a change that Home Assistant made but did not release yet. On the page of the pull request, click the id in "merged commit ... into main" and copy the address. Not a commit from the Commits tab, that can be only a part of the fix.
 
 ```bash
-./fixes.sh backport <full id of the commit>
+./fixes.sh backport <address of the merged commit>
 ./fixes.sh save
 ```
 
@@ -41,6 +41,15 @@ Or take over a change that Home Assistant made but did not release yet:
 **4. Give it to devices.** In `power-pilot-version`: **Actions > Release or update**, part `supervisor` and our number. First on `beta`, a day later on `stable`.
 
 **5. Go back** as soon as Home Assistant has the fix. Every Monday a job compares, and opens an issue that says what to do: go back to the official one, or move the fix to the new version with `./fixes.sh update <version>`. After going back, delete the file in `fixes/`.
+
+For each fix, the issue and `./fixes.sh check <version>` say one of these:
+
+| | |
+|---|---|
+| `fits` | Not in there yet. The files it changes are exactly what they were when you saved it |
+| `moved` | Not in there yet, and Home Assistant changed those files. Normal: update and save |
+| `in upstream` | Home Assistant has it now, ours can go |
+| `conflict` | Update and save, but git first asks you to solve something in `work/` |
 
 Don't stay on our own version longer than needed. Devices get no other Supervisor updates in the meantime, also no security updates.
 

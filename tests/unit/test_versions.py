@@ -85,17 +85,53 @@ def test_order() -> None:
 def test_all_fixes_in_upstream(monkeypatch) -> None:
     """Then the advice is to go back to the official Supervisor."""
     use(monkeypatch, "2026.12.5")
-    text = check_upstream.describe("2027.01.0", ["in upstream: 0001-a.patch is part of it"])
+    text = check_upstream.describe(
+        "2027.01.0", ["in upstream: 0001-a.patch is part of 2027.01.0, it can go"]
+    )
     assert text.startswith("Supervisor 2027.01.0 of Home Assistant has all our fixes\n")
     assert "version `none`" in text
 
 
-def test_some_fixes_not_in_upstream(monkeypatch) -> None:
+@pytest.mark.parametrize(
+    "other",
+    [
+        "fits:        0002-b.patch",
+        "moved:       0002-b.patch fits after ./fixes.sh update 2027.01.0",
+        "conflict:    0002-b.patch needs work on 2027.01.0",
+    ],
+)
+def test_some_fixes_not_in_upstream(monkeypatch, other) -> None:
     """Then going back would bring the bug back."""
     use(monkeypatch, "2026.12.5")
     text = check_upstream.describe(
-        "2027.01.0", ["in upstream: 0001-a.patch is part of it", "fits:        0002-b.patch"]
+        "2027.01.0", ["in upstream: 0001-a.patch is part of 2027.01.0, it can go", other]
     )
     assert text.startswith("Supervisor 2027.01.0 of Home Assistant does not have all our fixes\n")
-    assert "./fixes.sh update 2027.01.0" in text
+    assert "`./fixes.sh update 2027.01.0`" in text
     assert "`none`" not in text
+
+
+@pytest.mark.parametrize(
+    ("said", "good"),
+    [
+        ("in upstream: 0001-a.patch is part of it", False),
+        ("in upstream: 0001-a.patch is part of it\\nin upstream: 0002-b.patch is part of it", True),
+    ],
+)
+def test_advice_is_about_all_fixes(monkeypatch, tmp_path, capsys, said, good) -> None:
+    """Going back is no good advice when fixes.sh stopped halfway."""
+    use(monkeypatch, "2026.12.5")
+    monkeypatch.setattr(check_upstream, "ROOT", tmp_path)
+    monkeypatch.setattr(check_upstream, "get", lambda url: {"supervisor": "2027.01.0"})
+    (tmp_path / "fixes").mkdir()
+    for name in ("0001-a.patch", "0002-b.patch"):
+        (tmp_path / "fixes" / name).touch()
+    tool = tmp_path / "fixes.sh"
+    tool.write_text(f"#!/bin/sh\nprintf '{said}\\n'\nexit 1\n")
+    tool.chmod(0o755)
+    if good:
+        check_upstream.main()
+        assert "has all our fixes" in capsys.readouterr().out
+    else:
+        with pytest.raises(SystemExit):
+            check_upstream.main()

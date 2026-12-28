@@ -41,8 +41,9 @@ def describe(latest: str, result: list[str]) -> str:
     else:
         title = f"Supervisor {latest} of Home Assistant does not have all our fixes"
         steps = [
-            f"`./fixes.sh update {latest}`, solve what does not fit, then `./fixes.sh save`. "
-            "A fix that is in there already disappears by itself.",
+            f"`./fixes.sh update {latest}`, then `./fixes.sh save`. That is all for a fix that "
+            "`fits` or has `moved`, and one that is `in upstream` disappears by itself. At a "
+            "`conflict` git first asks you to solve something in `work/`.",
             f"`pins.json`: `supervisor` to `{latest}`, `commit` away, `rebuild` to 1.",
             "Pull request, merge, start the workflow **Build** by hand.",
             "In `power-pilot-version`: release the new number, first on `beta`.",
@@ -67,14 +68,15 @@ def main(what: str = "") -> None:
     if what == "newest":
         print(max(latest, PINS["supervisor"], key=order))
         return
-    if not list((ROOT / "fixes").glob("*.patch")) or order(latest) <= order(PINS["supervisor"]):
+    fixes = list((ROOT / "fixes").glob("*.patch"))
+    if not fixes or order(latest) <= order(PINS["supervisor"]):
         return
     check = subprocess.run(
         [ROOT / "fixes.sh", "check", latest], stdout=subprocess.PIPE, text=True, check=False
     )
     result = check.stdout.splitlines()
-    if not result:
-        sys.exit("fixes.sh says nothing")
+    if len(result) != len(fixes):
+        sys.exit("fixes.sh did not get to the end, see above")
     print(describe(latest, result))
 
 
