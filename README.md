@@ -36,7 +36,7 @@ Or take over a change that Home Assistant made but did not release yet:
 ./fixes.sh save
 ```
 
-**3. Publish it.** Open a pull request with `fixes/` and `pins.json`. All 4,700 tests of Home Assistant run on the result, and it starts and updates itself once. Merge, then open **Actions > Build > Run workflow**. That publishes. The very first time, make the two packages `<amd64 or aarch64>-power-pilot-supervisor` public on GitHub afterwards.
+**3. Publish it.** Open a pull request with `fixes/` and `pins.json`. All 4,700 tests of Home Assistant run on the result, and it starts and updates itself once. Merge, then open **Actions > Build > Run workflow**. That publishes.
 
 **4. Give it to devices.** In `power-pilot-version`: **Actions > Release or update**, part `supervisor` and our number. First on `beta`, a day later on `stable`.
 
@@ -91,4 +91,5 @@ tests/throwaway.sh aarch64      # the same, with a fix that is thrown away
 - Make `power-pilot` the default branch. The weekly check and publishing by hand only work there.
 - Switch on issues. Without them the weekly check fails when there is news, and GitHub sends an email.
 - Switch off the workflows of Home Assistant that are still in the old branches.
+- The two packages `<amd64 or aarch64>-power-pilot-supervisor` must be public, because devices download them without a login. They are, since an older build.
 - No secrets are needed.
