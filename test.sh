@@ -63,13 +63,12 @@ docker run --rm --name "$name" --network none --volume "$PWD/tests/version_test.
 
 echo "== All tests of Home Assistant"
 docker run --rm --name "$name" --network none --volume "$out/source/tests:/tests:ro" \
+  --volume "$PWD/tests/home_assistant_tests.sh:/home_assistant_tests.sh:ro" \
   --entrypoint bash --workdir /usr/src/supervisor "${image}-test" -c '
     cp -r /tests .
     # They expect the version that is in the source
     sed -i "s/^SUPERVISOR_VERSION = .*/SUPERVISOR_VERSION = \"9999.9.9.dev9999\"/" supervisor/const.py
-    # Some have a time limit that a busy computer does not make, those run again alone
-    python3 -m pytest -q -o cache_dir=/tmp/cache -n auto --dist=loadfile tests ||
-      python3 -m pytest -q -o cache_dir=/tmp/cache --last-failed --last-failed-no-failures=none tests'
+    /home_assistant_tests.sh'
 
 echo "== Start, and update itself to a next version"
 tests/start_test.sh "$image"

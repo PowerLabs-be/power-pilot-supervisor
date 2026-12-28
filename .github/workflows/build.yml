@@ -41,7 +41,7 @@ jobs:
           python-version: "3.14"
       - name: Test the scripts
         run: |
-          python3 -m pip install pytest==9.2.0
+          python3 -m pip install pytest==9.2.0 pytest-xdist==3.9.0
           python3 -m pytest -q tests/unit
       - name: Do the fixes fit on the version in pins.json?
         run: ./fixes.sh check
