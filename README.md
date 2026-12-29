@@ -15,7 +15,7 @@ Based on Home Assistant (Apache-2.0). Not affiliated with or endorsed by the Ope
 | How Core or an integration works | `fixes/` in `power-pilot-core` |
 | Drivers, packages or files of the operating system | `power-pilot-operating-system` |
 
-A Supervisor that does not start is the worst thing that can happen to our customers: there is a way back, but every one of them has to restart the device, see [When it is bad](#when-it-is-bad). One that starts but can't update itself any more can't be repaired from a distance at all. So keep a fix small, and use this only when waiting for Home Assistant is worse.
+A Supervisor that does not start is the worst thing that can happen to our customers: nobody can update or back up anything until we take it back, see [When it is bad](#when-it-is-bad). One that starts but can't update itself any more can't be repaired from a distance at all. So keep a fix small, and use this only when waiting for Home Assistant is worse.
 
 ## Our own fixes
 
@@ -86,7 +86,7 @@ Every step is in the README of `power-pilot-version`, under [Stop a bad release]
 1. Tell customers **not to restart or unplug** the device yet. Core still runs, but does not start again without the Supervisor.
 2. In `power-pilot-version`: withdraw the version, merge, and check that it is gone from `stable.json` and `beta.json`.
 3. Delete that version from both packages, `amd64-power-pilot-supervisor` and `aarch64-power-pilot-supervisor`. Otherwise devices download the same one again.
-4. Now customers unplug the device and plug it in again. It then takes the good version by itself.
+4. Now devices take the good version by themselves, within six hours. In a hurry? Unplug the device and plug it in again.
 
 Then repair it with a higher `rebuild`. Never use the bad number again.
 
