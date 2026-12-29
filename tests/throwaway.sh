@@ -39,6 +39,7 @@ echo "# throwaway fix" >>work/rootfs/etc/services.d/supervisor/run
 # A start script that moves must not stay in the old place too
 git -C work mv rootfs/etc/services.d/watchdog rootfs/etc/services.d/moved ||
   fail "there is no service watchdog any more, move another one here"
+ln -s moved/run work/rootfs/etc/services.d/throwaway-link
 cat >work/tests/test_throwaway.py <<'TEST'
 """Runs together with all tests of Home Assistant."""
 

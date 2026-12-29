@@ -58,8 +58,8 @@ while IFS= read -r path; do
 done <<<"$before"
 while IFS= read -r path; do
   mkdir -p "$(dirname "/${path#rootfs/}")"
-  cp -p "$path" "/${path#rootfs/}"
-done < <(find rootfs -type f)
+  cp -pP "$path" "/${path#rootfs/}"
+done < <(find rootfs ! -type d)
 
 set_version "$version"
 

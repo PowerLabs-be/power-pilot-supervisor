@@ -44,7 +44,9 @@ for folder in supervisor rootfs; do
   diff -r "$out/source/$folder" "$out/image/$folder" || fail "$folder/ is different"
 done
 docker run --rm --name "$name" --network none --entrypoint bash --workdir /usr/src/supervisor/rootfs "$image" -c \
-  'find . -type f | while read -r file; do cmp "$file" "/$file" || exit 1; done' ||
+  'find . ! -type d | while read -r file; do
+    [[ "$(readlink "$file")" == "$(readlink "/$file")" ]] && cmp "$file" "/$file" || exit 1
+  done' ||
   fail "a file of rootfs/ is not in its place"
 # What a fix moved or removed must be gone, because an old start script would still run
 git -C work ls-tree -r -t --name-only "refs/tags/$official" rootfs/ | while IFS= read -r path; do
