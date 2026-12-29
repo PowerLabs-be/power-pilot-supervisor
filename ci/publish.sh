@@ -13,6 +13,8 @@ file="${3:?}/${arch}.tar"
 # Image names are lowercase, the name of the organization is not
 owner="${GITHUB_REPOSITORY_OWNER,,}"
 registry="${REGISTRY:-ghcr.io}"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
 image="${registry}/${owner}/${arch}-power-pilot-supervisor"
 
 login() { # <command...>
@@ -32,13 +34,16 @@ fi
 
 target="docker://${image}:${version}"
 digest="$(skopeo manifest-digest <(skopeo inspect --raw "oci-archive:$file"))"
-if ! current="$(skopeo inspect --format '{{.Digest}}' "$target" 2>&1)"; then
+# The raw text, because what is there can also be a list of images for several
+# processors, and then skopeo looks for the one of this computer
+if skopeo inspect --raw "$target" >"$tmp/there" 2>"$tmp/error"; then
+  current="$(skopeo manifest-digest "$tmp/there")"
+elif grep -q "manifest unknown" "$tmp/error"; then
   # Only a clear "not there" is a reason to push, a registry with a problem is not
-  if [[ "$current" != *"manifest unknown"* ]]; then
-    echo "::error::Can't see if ${image}:${version} exists: $current"
-    exit 1
-  fi
   current=""
+else
+  echo "::error::Can't see if ${image}:${version} exists: $(<"$tmp/error")"
+  exit 1
 fi
 if [[ -n "$current" && "$current" != "$digest" ]]; then
   echo "::error::${image}:${version} exists with other content. Raise \"rebuild\" in pins.json."
